@@ -12,15 +12,21 @@
 ##
 
 
+# Modern macOS (Apple Silicon and Intel), SDL 1.2 API via Homebrew
+# sdl12-compat.  Found with pkg-config so the Homebrew prefix is not hardcoded.
+#
 # __mac__ to trigger certain mac-specific coping code
-# paths to GL and GLUT headers
+# GL_SILENCE_DEPRECATION:  OpenGL is deprecated on macOS but still works
+# Source includes <SDL/SDL.h>, so add the parent of the SDL include dir.
 
-PLATFORM_COMPILE_FLAGS = -DBSD -D__mac__ -I/System/Library/Frameworks/OpenGL.framework/Headers
+SDL_PREFIX := $(shell pkg-config --variable=prefix sdl)
+
+PLATFORM_COMPILE_FLAGS = -DBSD -D__mac__ -DGL_SILENCE_DEPRECATION -D_THREAD_SAFE -I${SDL_PREFIX}/include
 
 
-# various frameworks to support OpenGL and SDL
-# static linking against zlib and libpng
-PLATFORM_LINK_FLAGS = -framework OpenGL -framework SDL -framework Cocoa ../../minorGems/game/platforms/SDL/mac/SDLMain.m ${CUSTOM_MACOSX_LINK_FLAGS}
+# libSDLmain.a (from sdl12-compat) supplies main(), so the legacy
+# mac/SDLMain.m is not used.  SDLMain_Ext.m supplies NSMenu_setMenuBarVisible.
+PLATFORM_LINK_FLAGS = -framework OpenGL -framework Cocoa $(shell pkg-config --libs sdl) ../../minorGems/game/platforms/SDL/mac/SDLMain_Ext.m ${CUSTOM_MACOSX_LINK_FLAGS}
 
 # for headless builds with no GL or SDL
 PLATFORM_LINK_FLAGS_HEADLESS = ${CUSTOM_MACOSX_LINK_FLAGS}
@@ -28,14 +34,13 @@ PLATFORM_LINK_FLAGS_HEADLESS = ${CUSTOM_MACOSX_LINK_FLAGS}
 
 
 # not used for some builds
-PLATFORM_LIBJPEG_FLAG = /usr/lib/libjpeg.a
+PLATFORM_LIBJPEG_FLAG = $(shell pkg-config --libs libjpeg 2>/dev/null)
 
 # not used for some builds
-PLATFORM_LIBPNG_FLAG = /usr/lib/libz.a /usr/lib/libpng.a
+PLATFORM_LIBPNG_FLAG = $(shell pkg-config --libs libpng zlib 2>/dev/null)
 
 
-# Nothing special for OS X here
-GXX = g++ 
+GXX = clang++
 LINK_FLAGS =
 
 
